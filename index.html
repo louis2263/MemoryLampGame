@@ -26,7 +26,7 @@
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   #app{max-width:560px;margin:0 auto;min-height:100dvh;position:relative}
-  .page{display:none;min-height:100dvh;flex-direction:column;padding:18px 18px 84px}
+  .page{display:none;min-height:100dvh;flex-direction:column;padding:18px 18px 40px}
   .page.active{display:flex}
   h1,h2{font-family:"Noto Serif TC",serif;margin:0}
   .gold-text{background:linear-gradient(180deg,#fff3c4,#f2c94c 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -52,7 +52,7 @@
   #page-cover{background:#05081c}
   #page-cover .cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center top}
   #page-cover .cover-fade{position:absolute;inset:auto 0 0 0;height:34%;background:linear-gradient(180deg,transparent,#05081cd9 78%)}
-  #page-cover .cover-bottom{position:relative;margin-top:auto;padding:20px 26px calc(58px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #page-cover .cover-bottom{position:relative;margin-top:auto;padding:20px 26px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #page-cover .btn-gold{font-size:24px;padding:18px;border-radius:999px}
   .cover-sub{text-align:center;color:#ffe9a8;font-size:14px;letter-spacing:.35em;margin-bottom:14px;text-shadow:0 2px 8px #000}
   /* ---- entry ---- */
@@ -102,7 +102,6 @@
     border:5px solid #c9962e;
     box-shadow:0 10px 24px #000a,inset 0 -14px 24px #0007,inset 0 12px 20px #ffffff55;
     transition:transform .1s,filter .1s,box-shadow .1s;filter:brightness(.62) saturate(.85)}
-  .lamp .lname{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-size:14px;font-weight:900;color:#ffffffd9;text-shadow:0 1px 4px #000}
   .lamp.lit{filter:brightness(1.45) saturate(1.25);transform:scale(1.09)}
   .lamp.press{filter:brightness(1.5) saturate(1.3);transform:scale(.96)}
   .lamp.wrong{filter:brightness(1.6) hue-rotate(-30deg);animation:shake .35s}
@@ -130,10 +129,9 @@
   .king-sub{color:#ffe9a8;font-size:18px;font-weight:700;letter-spacing:.2em}
   .final-medal{display:inline-block;margin-top:14px;background:linear-gradient(180deg,#ffe9a8,#d99a16);color:#3a2703;font-weight:900;border-radius:999px;padding:10px 22px;font-size:18px;box-shadow:0 0 30px #f2c94c77}
   .stack{display:flex;flex-direction:column;gap:12px;margin-top:18px}
-  /* ---- debug + version ---- */
-  #debug{position:fixed;left:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50;max-width:min(78vw,380px)}
-  #debug summary{background:#000a;border:1px solid #f2c94c55;color:#ffe9a8;font-size:12px;border-radius:8px;padding:7px 11px;cursor:pointer;list-style:none;min-height:32px}
-  #debug .log{background:#000d;border:1px solid #ffffff2a;border-radius:8px;color:#bfe3c0;font-size:11.5px;line-height:1.55;padding:9px 11px;margin-top:6px;max-height:32vh;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  /* ---- error toast + version ---- */
+  #err-toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:60;max-width:532px;margin:0 auto;background:#5c1220;border:1.5px solid #ff6b81;color:#ffd7dd;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:700;display:none;box-shadow:0 10px 30px #000a}
+  #err-toast.show{display:block}
   #version{position:fixed;right:12px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50;font-size:11.5px;color:#ffffff88;text-shadow:0 1px 4px #000}
   @media (prefers-reduced-motion:reduce){.prompt.go,.king-crown{animation:none}}
 </style>
@@ -257,12 +255,12 @@
 
 </div>
 
-<details id="debug"><summary>DEBUG</summary><div class="log" id="debug-log"></div></details>
+<div id="err-toast" role="alert"></div>
 <div id="version"></div>
 
 <script>
 "use strict";
-var VERSION = "v2026.12.21.2";
+var VERSION = "v2026.12.21.4";
 document.getElementById("version").textContent = VERSION;
 
 /* ================= PURE LOGIC START (harness-tested) ================= */
@@ -434,21 +432,29 @@ function soloRows(times){
 }
 /* ================= PURE LOGIC END ================= */
 
-/* ================= debug ================= */
-var logEl = document.getElementById("debug-log");
-function dlog(msg){
+/* ================= logging ================= */
+function logLine(msg){
   var t = new Date(); var ts = ("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+":"+("0"+t.getSeconds()).slice(-2);
-  var line = ts+" "+msg;
-  if(window.console) console.log("[記憶燈]", line);
-  logEl.textContent = (logEl.textContent + line + "\n").split("\n").slice(-60).join("\n");
-  logEl.scrollTop = logEl.scrollHeight;
+  if(window.console) console.log("[記憶燈]", ts+" "+msg);
 }
-window.addEventListener("error", function(e){ dlog("錯誤: "+(e.message||e.type)); });
+function showError(msg){
+  logLine("錯誤: "+msg);
+  var t = document.getElementById("err-toast");
+  if(!t) return;
+  t.textContent = "⚠️ "+msg;
+  t.classList.add("show");
+  clearTimeout(showError._t);
+  showError._t = setTimeout(function(){ t.classList.remove("show"); }, 6000);
+}
+window.addEventListener("error", function(e){ showError(e.message || "發生錯誤，請重新整理再試"); });
+window.addEventListener("unhandledrejection", function(e){
+  showError((e.reason && e.reason.message) || "發生錯誤，請重新整理再試");
+});
 
 /* ================= audio (WebAudio synth) ================= */
 var AC = null;
 function audio(){
-  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ dlog("音訊建立失敗 "+e.message); } }
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ showError("音訊建立失敗，聲音可能用唔到："+e.message); } }
   if(AC && AC.state==="suspended") AC.resume();
   return AC;
 }
@@ -489,7 +495,7 @@ function showPage(id){
   document.querySelectorAll(".page").forEach(function(p){ p.classList.toggle("active", p.id===id); });
   window.scrollTo(0,0);
 }
-function showErr(id, msg){ var e=$(id); e.textContent=msg||""; e.classList.toggle("show", !!msg); if(msg) dlog("提示: "+msg); }
+function showErr(id, msg){ var e=$(id); e.textContent=msg||""; e.classList.toggle("show", !!msg); if(msg) logLine("提示: "+msg); }
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
 
 /* ================= firebase ================= */
@@ -506,8 +512,8 @@ var firebaseConfig = {
 var db = null;
 try{
   if(window.firebase){ firebase.initializeApp(firebaseConfig); db = firebase.database(); }
-  else dlog("Firebase 未載入，多人模式暫時用唔到");
-}catch(e){ dlog("Firebase 初始化失敗: "+e.message); }
+  else showError("多人連線未載入（個人模式仍可玩），請檢查網絡後重新整理");
+}catch(e){ showError("多人連線初始化失敗（個人模式仍可玩）："+e.message); }
 function roomPath(code){ return "rooms/ml-"+code; }
 function withTimeout(promise, ms, label){
   return Promise.race([promise, new Promise(function(_,rej){ setTimeout(function(){rej(new Error(label+"逾時，請檢查網絡再試"))}, ms); })]);
@@ -517,7 +523,7 @@ function withTimeout(promise, ms, label){
 $("btn-enter").addEventListener("click", function(){ audio(); showPage("page-entry"); });
 $("btn-solo").addEventListener("click", function(){
   audio(); mode="solo"; solo=null; renderSelect(); showPage("page-select");
-  dlog("個人模式");
+  logLine("個人模式");
 });
 $("btn-create").addEventListener("click", function(){ audio(); createRoom(); });
 $("btn-join").addEventListener("click", function(){ audio(); joinRoom(); });
@@ -548,7 +554,7 @@ function createRoom(attempt){
       players:{}, res:{}, history:{}};
     data.players[myId] = {name:myName, joinedAt:now, online:true, alive:true, medals:0};
     return withTimeout(ref.set(data), 8000, "開房間").then(function(){
-      dlog("開房間成功 房號="+code);
+      logLine("開房間成功 房號="+code);
       enterRoom(code);
     });
   }).catch(function(e){ showErr("entry-err","開房間失敗："+e.message); });
@@ -574,7 +580,7 @@ function joinRoom(){
     var now = Date.now();
     return withTimeout(ref.child("players/"+myId).set(
       {name:myName, joinedAt:now, online:true, alive:true, medals:0}), 8000, "進入房間")
-    .then(function(){ dlog("入房成功 房號="+code); enterRoom(code); });
+    .then(function(){ logLine("入房成功 房號="+code); enterRoom(code); });
   }).catch(function(e){ showErr("entry-err","進入房間失敗："+e.message); });
 }
 function enterRoom(code){
@@ -583,13 +589,13 @@ function enterRoom(code){
   var meRef = roomRef.child("players/"+myId);
   meRef.onDisconnect().update({online:false});
   meRef.update({online:true}).catch(function(){});
-  roomRef.on("value", onRoomSnapshot, function(e){ dlog("房間同步錯誤: "+e.message); });
+  roomRef.on("value", onRoomSnapshot, function(e){ showError("房間同步錯誤，請檢查網絡："+e.message); });
 }
 function onRoomSnapshot(snap){
   var v = snap.val();
   if(!v){
     if(!intentionalLeave && mode==="multi"){
-      dlog("房間已解散");
+      logLine("房間已解散");
       cleanupRoomRefs();
       showPage("page-entry");
       showErr("entry-err","房主已離開，房間已解散");
@@ -599,7 +605,7 @@ function onRoomSnapshot(snap){
   room = v;
   room.players = room.players||{}; room.res = room.res||{}; room.history = room.history||{};
   if(room.lampCount) selectedLamps = room.lampCount;
-  dlog("同步 phase="+room.phase+" round="+(room.round||0)+" 人數="+playersArr(room).length);
+  logLine("同步 phase="+room.phase+" round="+(room.round||0)+" 人數="+playersArr(room).length);
   if(room.phase==="select"){ renderSelect(); showPage("page-select"); }
   else if(room.phase==="playing" || room.phase==="roundEnd"){
     syncLocalFromRoom();
@@ -621,7 +627,7 @@ function leaveRoom(toEntry){
   var finish = function(){ cleanupRoomRefs(); mode=null; if(toEntry!==false) showPage("page-entry"); };
   if(isHost()){
     ref.remove().then(finish).catch(finish);
-    dlog("房主離開，刪房 "+code);
+    logLine("房主離開，刪房 "+code);
   } else if(room && (room.phase==="playing"||room.phase==="roundEnd") && room.players[myId] && room.players[myId].alive!==false){
     /* leaving mid-game = eliminated, keep boards intact */
     ref.transaction(function(cur){
@@ -631,10 +637,10 @@ function leaveRoom(toEntry){
       if(cur.players[myId]) cur.players[myId].online=false;
       return cur;
     }).then(finish).catch(finish);
-    dlog("中途離開，當出局處理");
+    logLine("中途離開，當出局處理");
   } else {
     meRef.remove().then(finish).catch(finish);
-    dlog("離開房間 "+code);
+    logLine("離開房間 "+code);
   }
 }
 
@@ -652,7 +658,7 @@ function renderLampOptions(){
     b.disabled = !canPick;
     b.addEventListener("click", function(){
       audio(); selectedLamps=n; lampTone(n-1,0.4);
-      if(mode==="multi" && isHost() && roomRef) roomRef.child("lampCount").set(n).catch(function(e){dlog("改燈數失敗 "+e.message)});
+      if(mode==="multi" && isHost() && roomRef) roomRef.child("lampCount").set(n).catch(function(e){showError("改燈數失敗，請檢查網絡："+e.message)});
       renderSelect();
     });
     wrap.appendChild(b);
@@ -694,7 +700,7 @@ $("btn-sound-test").addEventListener("click", function(){
   audio();
   for(var i=0;i<selectedLamps;i++) (function(i){ setTimeout(function(){lampTone(i,0.5)}, i*220); })(i);
   this.textContent = "🔊 聲音已開啟 ✓";
-  dlog("聲音測試");
+  logLine("聲音測試");
 });
 $("btn-select-leave").addEventListener("click", function(){
   if(mode==="multi") leaveRoom(); else { mode=null; showPage("page-entry"); }
@@ -721,7 +727,7 @@ function startMulti(){
     cur.res={}; cur.history={}; cur.kingId=null; cur.finalMedal=false; cur.nextAt=null;
     return cur;
   }).then(function(r){
-    dlog("開始遊戲 committed="+r.committed);
+    logLine("開始遊戲 committed="+r.committed);
   }).catch(function(e){ showErr("select-err","開始失敗："+e.message); });
 }
 
@@ -732,7 +738,7 @@ function startSolo(){
   local = {round:0, idx:0, status:"waiting"};
   fired = {};
   renderGame(); showPage("page-game");
-  dlog("個人開始 燈數="+selectedLamps);
+  logLine("個人開始 燈數="+selectedLamps);
 }
 function soloNextRound(){
   solo.round++; solo.phase="playing"; solo.startAt=Date.now()+1000;
@@ -749,7 +755,7 @@ function soloEnd(reason){
     return '<div class="line"><span class="rk">'+r.round+'</span><span class="who">'+r.label+'</span><span class="val">'+r.value+'</span></div>';
   }).join("") : '<div class="empty">未完成任何回合</div>';
   showPage("page-solo-end");
-  dlog("個人結束 完成回合="+survived);
+  logLine("個人結束 完成回合="+survived);
 }
 $("btn-solo-again").addEventListener("click", function(){ audio(); startSolo(); });
 $("btn-solo-change").addEventListener("click", function(){ renderSelect(); showPage("page-select"); });
@@ -785,7 +791,6 @@ function renderLamps(count){
       b.className="lamp"; b.id="lamp-"+i;
       b.style.background = "radial-gradient(circle at 35% 28%, #ffffffcc, "+COLORS[i].css+" 46%, "+COLORS[i].css+" 78%)";
       b.setAttribute("aria-label", COLORS[i].name+"燈");
-      b.innerHTML = '<span class="lname">'+COLORS[i].name+'</span>';
       b.addEventListener("click", function(){ pressLamp(i); });
       wrap.appendChild(b);
     })(i);
@@ -922,7 +927,7 @@ function tick(){
         fired[pk]=true;
         var dur = ps.index===g.round-1 ? playbackTiming(g.round).lastOn : playbackTiming(g.round).on;
         lampTone(color, Math.min(1.1, dur/1000+0.15));
-        dlog("播燈 第"+(ps.index+1)+"/"+g.round+" 盞 剩"+ps.remaining);
+        logLine("播燈 第"+(ps.index+1)+"/"+g.round+" 盞 剩"+ps.remaining);
       }
       lightLamp(color, "lit");
     } else {
@@ -934,7 +939,7 @@ function tick(){
   /* input phase */
   for(var k=0;k<g.lampCount;k++) unlightLamp(k,"lit");
   var gk = key+"|go";
-  if(!fired[gk]){ fired[gk]=true; if(myAlive && !finished && !out) goTone(); dlog("開始輸入 round="+g.round); }
+  if(!fired[gk]){ fired[gk]=true; if(myAlive && !finished && !out) goTone(); logLine("開始輸入 round="+g.round); }
   if(finished){
     var myRes = mode==="multi" ? (room.res||{})[myId] : null;
     setPrompt("✅ 完成！等其他玩家…", "done");
@@ -970,7 +975,7 @@ function maybeSettle(now){
     cur.players=cur.players||{}; cur.res=cur.res||{}; cur.history=cur.history||{};
     settleRoom(cur, Date.now());
     return cur;
-  }).catch(function(e){ dlog("結算失敗 "+e.message); });
+  }).catch(function(e){ showError("結算同步失敗，請檢查網絡："+e.message); });
 }
 function maybeAdvance(now){
   if(!roomRef || !room || room.phase!=="roundEnd" || now<(room.nextAt||0)) return;
@@ -981,7 +986,7 @@ function maybeAdvance(now){
     cur.players=cur.players||{}; cur.res=cur.res||{}; cur.history=cur.history||{};
     advanceRound(cur, Date.now());
     return cur;
-  }).catch(function(e){ dlog("下一回合失敗 "+e.message); });
+  }).catch(function(e){ showError("下一回合同步失敗，請檢查網絡："+e.message); });
 }
 
 /* ================= pressing lamps ================= */
@@ -992,7 +997,7 @@ function pressLamp(colorIdx){
   var inputAt = inputAtOf(g.startAt, g.round);
   var myAlive = mode==="solo" ? true : !!(room.players[myId] && room.players[myId].alive!==false);
   if(!canInput(now, inputAt, myAlive, local.status==="done", local.status==="out"||local.status==="spectate")){
-    dlog("偷步被擋 color="+colorIdx);
+    logLine("偷步被擋 color="+colorIdx);
     setPrompt(now<inputAt ? "🚫 未開始，唔好偷步！" : $("prompt").textContent);
     return;
   }
@@ -1004,7 +1009,7 @@ function pressLamp(colorIdx){
     wrongTone();
     lightLamp(colorIdx, "wrong", 600);
     local.status="out";
-    dlog("撳錯出局 round="+g.round+" 已撳啱="+local.idx);
+    logLine("撳錯出局 round="+g.round+" 已撳啱="+local.idx);
     if(mode==="solo"){
       setPrompt("💀 撳錯燈！", "bad");
       setTimeout(function(){ soloEnd("wrong"); }, 1000);
@@ -1015,7 +1020,7 @@ function pressLamp(colorIdx){
         cur.players=cur.players||{}; cur.res=cur.res||{}; cur.history=cur.history||{};
         applyElimination(cur, myId, Date.now());
         return cur;
-      }).catch(function(e){ dlog("出局同步失敗 "+e.message); });
+      }).catch(function(e){ showError("出局同步失敗，請檢查網絡："+e.message); });
     }
     return;
   }
@@ -1024,7 +1029,7 @@ function pressLamp(colorIdx){
     var timeMs = now - inputAt;
     local.status="done";
     doneTone();
-    dlog("完成 round="+g.round+" 時間="+fmtTime(timeMs));
+    logLine("完成 round="+g.round+" 時間="+fmtTime(timeMs));
     if(mode==="solo"){
       solo.times.push(Math.round(timeMs));
       solo.phase="roundEnd"; solo.nextAt=Date.now()+2200;
@@ -1035,7 +1040,7 @@ function pressLamp(colorIdx){
         cur.players=cur.players||{}; cur.res=cur.res||{}; cur.history=cur.history||{};
         applyFinish(cur, myId, timeMs, Date.now());
         return cur;
-      }).catch(function(e){ dlog("完成同步失敗 "+e.message); });
+      }).catch(function(e){ showError("完成同步失敗，請檢查網絡："+e.message); });
     }
   }
 }
@@ -1049,14 +1054,14 @@ $("btn-giveup").addEventListener("click", function(){
   giveupArmUntil = 0;
   local.status="out";
   wrongTone();
-  dlog("認輸出局");
+  logLine("認輸出局");
   if(mode==="solo"){ soloEnd("giveup"); return; }
   if(roomRef) roomRef.transaction(function(cur){
     if(!cur) return cur;
     cur.players=cur.players||{}; cur.res=cur.res||{}; cur.history=cur.history||{};
     applyElimination(cur, myId, Date.now());
     return cur;
-  }).catch(function(e){ dlog("認輸同步失敗 "+e.message); });
+  }).catch(function(e){ showError("認輸同步失敗，請檢查網絡："+e.message); });
 });
 $("btn-game-leave").addEventListener("click", function(){
   if(mode==="multi") leaveRoom();
@@ -1086,7 +1091,7 @@ function renderKing(){
   $("btn-again").style.display = isHost() ? "block" : "none";
   $("king-wait").style.display = isHost() ? "none" : "block";
   var kKey = roomCode+"|"+room.kingId+"|"+room.kingAt;
-  if(lastKingShown!==kKey){ lastKingShown=kKey; fanfare(); dlog("王者誕生 round="+room.round); }
+  if(lastKingShown!==kKey){ lastKingShown=kKey; fanfare(); logLine("王者誕生 round="+room.round); }
 }
 $("btn-again").addEventListener("click", function(){
   if(!isHost() || !roomRef) return;
@@ -1101,11 +1106,11 @@ $("btn-again").addEventListener("click", function(){
     cur.phase="select"; cur.round=0; cur.res={}; cur.history={};
     cur.kingId=null; cur.finalMedal=false; cur.startAt=null; cur.nextAt=null;
     return cur;
-  }).catch(function(e){ dlog("再玩一局失敗 "+e.message); });
+  }).catch(function(e){ showError("再玩一局失敗，請檢查網絡："+e.message); });
 });
 $("btn-king-leave").addEventListener("click", function(){ leaveRoom(); });
 
-dlog("記憶燈 "+VERSION+" 載入");
+logLine("記憶燈 "+VERSION+" 載入");
 window.__ML = {seqFor:seqFor, playbackTiming:playbackTiming, playbackState:playbackState,
   canInput:canInput, settleRoom:settleRoom, applyElimination:applyElimination,
   applyFinish:applyFinish, advanceRound:advanceRound, roundRanking:roundRanking,
