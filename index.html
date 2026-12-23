@@ -260,7 +260,7 @@
 
 <script>
 "use strict";
-var VERSION = "v2026.12.21.4";
+var VERSION = "v2026.12.23.1";
 document.getElementById("version").textContent = VERSION;
 
 /* ================= PURE LOGIC START (harness-tested) ================= */
@@ -743,6 +743,8 @@ function startSolo(){
 function soloNextRound(){
   solo.round++; solo.phase="playing"; solo.startAt=Date.now()+1000;
   local = {round:0, idx:0, status:"waiting"};
+  renderGame(); /* 更新左上角回合標題（之前漏咗，標題停喺第 1 回合） */
+  logLine("個人進入第 "+solo.round+" 回合");
 }
 function soloEnd(reason){
   var survived = solo.times.length;
@@ -865,6 +867,9 @@ function unlightLamp(idx, cls){
 function tick(){
   var g = currentGame();
   if(!g || !$("page-game").classList.contains("active")) return;
+  /* 左上角回合標題永遠跟當前回合：單人推進、多人同步邊條路都唔會漏更新 */
+  var roundText = "第 "+g.round+" 回合";
+  if($("round-label").textContent !== roundText) $("round-label").textContent = roundText;
   var now = Date.now();
   var seq = seqFor(g.seed, g.round, g.lampCount);
   var inputAt = inputAtOf(g.startAt, g.round);
